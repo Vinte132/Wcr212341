@@ -1,8 +1,12 @@
-# Scene simulator · v0.7
+# Scene simulator · v0.7.1
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## RF-21 editorial check
+
+Review flags familiar phrases that assign human feelings to objects or sounds. Each RF-21 warning identifies the line and phrase. Check what the viewpoint character can hear, see or feel before rewriting. Figurative language may be deliberate. The detector recognises a limited set of English phrases and never rewrites a draft.
 
 ## Continue a private serial
 

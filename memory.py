@@ -20,6 +20,7 @@ TIPS = {
     "RF-15": "Let movement continue through dialogue where stacked pauses slow the scene.",
     "RF-17": "Give witnesses individual responses grounded in their own concerns.",
     "RF-19": "Replace habitual rhetorical contrasts with a direct observation.",
+    "RF-21": "Describe what the object does or how it sounds. Keep personification only when the viewpoint earns it.",
     "agency": "Let supporting characters pursue their own goals and use their expertise.",
     "competence": "Show intelligence through a consequential choice the reader can follow.",
     "voice": "Distinguish speakers through what each volunteers, asks for or withholds.",

@@ -24,12 +24,33 @@ def name(obj, key):
     return value
 
 
+# Advisory only. Require an object and a nearby human trait in the same phrase.
+_PERSONIFICATION = re.compile(
+    r"\b(?:"
+    r"(?:middle\s+c|(?:the|a)\s+(?:note|chord|piano|violin|bell|engine|machine|motor))"
+    r"(?:\s+(?:had|has|found|with|in|spoke|inherited|gave|a|an|its|own|bright|low|thin|high|deep|soft|sharp|almost|oddly),?){0,6}"
+    r"\s+(?:accusing|reproachful|resentful|indignant|sullen|impatient|petulant|judgmental)\s+(?:voice|tone)"
+    r"|(?:engine|motor|machine|gearbox|hinge|hinges|floorboards?|stairs|door|chair|kettle|piano)"
+    r"\s+(?:protest(?:s|ed|ing)?|complain(?:s|ed|ing)?|sulk(?:s|ed|ing)?)"
+    r"|(?:house|building|city|hallway|corridor|ceiling|sky)\s+(?:held|holds|was holding)\s+its\s+breath"
+    r"|silence\s+demand(?:s|ed|ing)?\s+(?:an?\s+)?(?:answer|attention|response)"
+    r"|(?:left|right)(?:\s+hand)?\s+(?:would\s+)?(?:stop|stopped|pause|paused)\s+out\s+of\s+sympathy"
+    r")\b", re.I)
+
+
+def personification_flags(text):
+    for line_number, line in enumerate(text.splitlines(), 1):
+        for match in _PERSONIFICATION.finditer(line):
+            yield (f"RF-21 possible personification on line {line_number} "
+                   f"({match.group()}). Check viewpoint or describe the physical effect.")
+
+
 def review(text):
     """Return prose observations, never editorial verdicts."""
     sentences = [re.findall(r"[\w'’]+", s.lower())
                  for s in re.split(r'[.!?]+\s*', text)]
     sentences = [s for s in sentences if s]
-    flags = []
+    flags = list(personification_flags(text))
     for i in range(2, len(sentences)):
         group = sentences[i-2:i+1]
         if len({s[0] for s in group}) == 1:

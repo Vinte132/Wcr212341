@@ -14,4 +14,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest -v
-      - run: python3 engine.py preview example.json --db :memory:
+      - run: python3 engine.py preview example.json --db ":memory:"

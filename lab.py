@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
+import memory
 from editorial import chapters, compare, patterns
 from engine import run, require, simulate
 from strategy import feasible
@@ -53,6 +54,7 @@ def main():
     editor.add_argument("drafts", nargs="+", type=Path)
     editor.add_argument("--keep", action="append", default=[])
     editor.add_argument("--rounds", type=int, default=0)
+    editor.add_argument("--memory", default=memory.DEFAULT)
     editor.add_argument("--writer", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
@@ -72,6 +74,9 @@ def main():
             require(packet["revision"] == current["revision"] and packet["baseline"] == baseline,
                     "Story advanced. Plan again.")
             run(db, "preview", packet["scene"])
+            if args.writer:
+                tips = memory.guidance(args.memory, packet.get("view", {}).get("kind"))
+                packet["prompt"] = memory.apply(packet["prompt"], tips)
             results = compare([p.read_text(encoding="utf8") for p in args.drafts],
                               packet, chapters(db), args.keep, args.writer, args.rounds)
         print(json.dumps(results, indent=2, ensure_ascii=False))

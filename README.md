@@ -1,8 +1,12 @@
-# Scene simulator · v0.4
+# Scene simulator · v0.5
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Carry feedback into future scenes
+
+[Editorial memory guide](MEMORY.md) · Compare draft pairs, import rated experiments or record which edits helped. Future prompts use up to three reminders for the scene kind. Run `python3 memory.py tips` to inspect the available advice or `python3 memory.py show dialogue` to see the evidence behind the current selection.
 
 ## Compare writing methods
 

@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
+import memory
 from strategy import feasible, forecast, utility
 from engine import weights, name, require, run, simulate, strings
 
@@ -140,6 +141,7 @@ def main():
     parser.add_argument("file", type=Path)
     parser.add_argument("--db", default="story.sqlite")
     parser.add_argument("--prose", type=Path)
+    parser.add_argument("--memory", default=memory.DEFAULT)
     parser.add_argument("--writer", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
@@ -160,6 +162,9 @@ def main():
                 and data["baseline"] == baseline,
                 "Story advanced. Plan again.")
         run(db, "preview", data["scene"])
+        if args.mode in ("prompt", "draft"):
+            tips = memory.guidance(args.memory, data.get("view", {}).get("kind"))
+            data["prompt"] = memory.apply(data["prompt"], tips)
         if args.mode == "prompt":
             print(data["prompt"])
         elif args.mode == "draft":

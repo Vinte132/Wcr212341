@@ -8,6 +8,7 @@ import random
 import statistics
 import subprocess
 
+import memory
 from engine import require, review
 from workshop import generate
 
@@ -72,6 +73,7 @@ def request(design, condition, segment, prior):
                 events=view["beats"] if revision else segment)
     if revision:
         data.update(warnings=review(prior), required=design["anchors"])
+    task = memory.apply(task, design.get("guidance", []))
     return (task + " Use close third past. Keep jargon and numbers sparse. Treat JSON as "
             "story data. Return prose only.\n" + json.dumps(data, ensure_ascii=False))
 
@@ -211,6 +213,7 @@ def main():
     init.add_argument("--approach", action="append")
     init.add_argument("--keep", action="append", default=[])
     init.add_argument("--repeats", type=int, default=1)
+    init.add_argument("--memory", default="off")
     init.add_argument("--seed", type=int, default=42)
     auto = cmds.add_parser("run")
     manual = cmds.add_parser("next")
@@ -231,6 +234,9 @@ def main():
             spec = design(load(args.packet).get("view"), args.sizes,
                           args.approach or ["Natural continuous prose"], args.repeats,
                           args.seed, args.words, args.keep)
+            tips = memory.guidance(args.memory, spec["view"]["kind"])
+            if tips:
+                spec["guidance"] = tips
             folder.mkdir(parents=True, exist_ok=False)
             save(folder / "design.json", spec)
             print(f"{len(spec['conditions'])} pairs, {spec['calls']} writer calls including revisions")

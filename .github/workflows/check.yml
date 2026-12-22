@@ -42,3 +42,12 @@ jobs:
           python3 experiment.py track examples/ferry private/trial
           python3 experiment.py report examples/ferry > private/pilot.json
           python3 -c "import json; rows=json.load(open('private/pilot.json'))['summary']; assert [x['size'] for x in rows] == [200,400,800] and all(x['eligible'] == 1 for x in rows)"
+      - name: Verify private editorial feedback with synthetic examples
+        run: |
+          python3 memory.py import examples/ferry
+          python3 memory.py import examples/ferry
+          python3 memory.py vote test-a dialogue agency helped
+          python3 memory.py vote test-b dialogue agency helped
+          python3 memory.py show dialogue > private/guidance.json
+          python3 -c "import json; s=json.load(open('private/guidance.json')); assert s['pairs'] == 3 and s['selected'] == ['agency']"
+          python3 workshop.py prompt private/packet.json --db :memory: | grep -F 'Let supporting characters'

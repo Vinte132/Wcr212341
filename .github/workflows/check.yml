@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
+    paths: ['*.py', 'SERIAL.md', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,3 +59,14 @@ jobs:
           python3 pipeline.py commit private/harbour-run --db private/harbour.sqlite
           python3 engine.py show --db private/harbour.sqlite > private/state.json
           python3 -c "import json; state=json.load(open('private/state.json')); assert state['revision'] == 2 and 'lock open' in state['state']['cast']['Ivo']['knows']"
+      - name: Check both serial guide examples
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          blocks = re.findall(r"```sh\n(.*?)```", Path("SERIAL.md").read_text(), re.S)
+          assert len(blocks) == 2
+          for block in blocks:
+              subprocess.run(["bash", "-ec", block], check=True)
+          PY
+          python3 serial.py resume private/run2/finished/continuity.json

@@ -1,8 +1,12 @@
-# Scene simulator · v0.6
+# Scene simulator · v0.7
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Continue a private serial
+
+[Serial chapter guide](SERIAL.md) · Plan a chapter, write the scenes yourself or with a chat assistant, check the assembled text and carry state into the next chapter. A portable save includes the story so far. Keep it private. This workflow needs no external writer program.
 
 ## Build a chapter in one command
 

@@ -1,0 +1,17 @@
+{
+  "kind": "dialogue",
+  "pov": "Ellis",
+  "cast": {
+    "Mara": {"at": "pier", "goal": "Recover mail", "skills": ["dive"]},
+    "Ellis": {"at": "loft", "goal": "Protect passengers"}
+  },
+  "ticks": 3,
+  "options": [
+    {"actor": "Mara", "at": "pier", "action": "Dive for the mailbag", "goal": "Recover mail", "uses": ["dive"], "learns": ["channel blocked", "envelope torn"]},
+    {"actor": "Ellis", "at": "loft", "action": "Walk to the ferry for inspection", "move": "pier"},
+    {"actor": "Mara", "at": "pier", "action": "Warn Ellis", "tells": "Ellis", "fact": "channel blocked"},
+    {"actor": "Ellis", "at": "pier", "action": "Hold the ferry", "requires": ["channel blocked"], "goal": "Protect passengers"},
+    {"actor": "Ellis", "at": "pier", "action": "Inspect the gangplank", "priority": 2},
+    {"actor": "Ellis", "at": "pier", "action": "Check the ticket book", "priority": 1}
+  ]
+}

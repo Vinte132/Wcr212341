@@ -40,10 +40,25 @@ def review(text):
         flags.append("RF-12 check whether every number matters")
     if re.search(r'\bnot\b[^.!?]{1,60}\bbut\b', text, re.I):
         flags.append("RF-19 check contrast phrasing")
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    for i in range(2, len(paragraphs)):
+        if all(len(p.split()) <= 5 for p in paragraphs[i-2:i+1]):
+            flags.append(f"RF-15 stacked short paragraphs ending at {i+1}")
+    seen = {}
+    for number, words in enumerate(sentences, 1):
+        if len(words) >= 6:
+            phrase = tuple(words[:6])
+            if phrase in seen:
+                flags.append(f"RF-11 repeated phrase in sentences {seen[phrase]} and {number}")
+            seen[phrase] = number
+    if re.search(r"\b(everyone|everybody|the entire room|all of them) (stared|gasped|gaped)\b", text, re.I):
+        flags.append("RF-17 check for a stock group reaction")
+    if re.search(r"\b(as you (?:already )?know|as I (?:already )?explained)\b", text, re.I):
+        flags.append("RF-08 check dialogue for redundant explanation")
     return flags
 
 
-def simulate(previous, scene):
+def simulate(previous, scene, *, setup=False):
     require(isinstance(scene, dict), "Expected a scene object")
     require(set(scene) <= {'cast', 'events', 'draft'}, "Unknown scene field")
     state = json.loads(json.dumps(previous))
@@ -57,7 +72,7 @@ def simulate(previous, scene):
         cast[who] = dict(at=name(person, "at"), goal=name(person, "goal"),
                          knows=strings(person, "knows"), skills=strings(person, "skills"))
     events = scene.get("events")
-    require(isinstance(events, list) and events, "Provide at least one event")
+    require(isinstance(events, list) and (events or setup), "Provide at least one event")
     for index, event in enumerate(events, 1):
         require(isinstance(event, dict) and set(event) <= {
             "time", "actor", "at", "requires", "uses", "learns", "tells",
@@ -89,12 +104,13 @@ def simulate(previous, scene):
     return state, review(draft)
 
 
-def run(db, mode, scene=None):
+def run(db, mode, scene=None, *, expected=None):
     with db:
         db.execute("CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, scene TEXT, state TEXT)")
         if mode == "commit":
             db.execute("BEGIN IMMEDIATE")
         rows = db.execute("SELECT id,scene,state FROM history ORDER BY id").fetchall()
+        require(expected is None or expected == len(rows), "Stale story revision")
         state = json.loads(rows[-1][2]) if rows else {"time": 0, "cast": {}}
         if mode == "show":
             return {"revision": len(rows), "state": state}

@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'example.json', '.github/workflows/check.yml']
+    paths: ['*.py', 'example.json', 'scenario.json', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,3 +15,12 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest -v
       - run: python3 engine.py preview example.json --db ":memory:"
+      - name: Exercise the workshop with synthetic data
+        run: |
+          mkdir -p private
+          python3 workshop.py plan scenario.json > private/plan.json
+          python3 workshop.py prompt private/plan.json
+          echo "Ellis kept the ferry at the pier." > private/demo.txt
+          python3 workshop.py preview private/plan.json --prose private/demo.txt
+          python3 workshop.py commit private/plan.json --prose private/demo.txt
+          python3 engine.py chapter

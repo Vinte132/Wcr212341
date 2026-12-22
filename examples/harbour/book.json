@@ -1,0 +1,143 @@
+{
+  "title": "The Spare Pin",
+  "scenes": [
+    {
+      "scenario": {
+        "kind": "discovery",
+        "pov": "Sela",
+        "depth": 3,
+        "ticks": 3,
+        "cast": {
+          "Sela": {
+            "at": "quay",
+            "goal": "Keep the fleet moving",
+            "traits": {
+              "curiosity": 2
+            },
+            "trust": {
+              "Ivo": 1
+            }
+          },
+          "Ivo": {
+            "at": "quay",
+            "goal": "Find shelter"
+          }
+        },
+        "options": [
+          {
+            "actor": "Sela",
+            "at": "quay",
+            "action": "Catch the departing launch",
+            "move": "sea",
+            "priority": 8
+          },
+          {
+            "actor": "Sela",
+            "at": "quay",
+            "action": "Inspect the lock gearing",
+            "learns": [
+              "pin missing"
+            ],
+            "affinity": {
+              "curiosity": 1
+            },
+            "traits": {
+              "curiosity": 1
+            },
+            "trust": {
+              "Ivo": 2
+            }
+          },
+          {
+            "actor": "Sela",
+            "at": "quay",
+            "action": "Fit a spare and reopen the lock",
+            "requires": [
+              "pin missing"
+            ],
+            "goal": "Keep the fleet moving",
+            "learns": [
+              "lock open"
+            ],
+            "move": "tower"
+          },
+          {
+            "actor": "Ivo",
+            "at": "quay",
+            "action": "Wait inside the shed",
+            "move": "shed",
+            "learns": [
+              "roof leaks"
+            ]
+          }
+        ]
+      },
+      "keep": [
+        "Sela",
+        "pin"
+      ],
+      "avoid": [
+        "roof leaks"
+      ]
+    },
+    {
+      "scenario": {
+        "kind": "dialogue",
+        "pov": "Sela",
+        "ticks": 3,
+        "options": [
+          {
+            "actor": "Sela",
+            "at": "tower",
+            "action": "Take the signal lamp to the landing",
+            "move": "landing",
+            "requires": [
+              "lock open"
+            ],
+            "priority": 4
+          },
+          {
+            "actor": "Sela",
+            "at": "tower",
+            "action": "Stay in the tower and take the watch",
+            "move": "gallery"
+          },
+          {
+            "actor": "Ivo",
+            "at": "shed",
+            "action": "Carry the tools back",
+            "move": "landing"
+          },
+          {
+            "actor": "Sela",
+            "at": "landing",
+            "action": "Tell Ivo to bring the boats through",
+            "fact": "lock open",
+            "tells": "Ivo",
+            "trust": {
+              "Ivo": 1
+            }
+          },
+          {
+            "actor": "Ivo",
+            "at": "landing",
+            "action": "Signal the fleet",
+            "requires": [
+              "lock open"
+            ],
+            "learns": [
+              "first boat through"
+            ]
+          }
+        ]
+      },
+      "keep": [
+        "Ivo",
+        "lamp"
+      ],
+      "avoid": [
+        "roof leaks"
+      ]
+    }
+  ]
+}

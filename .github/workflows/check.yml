@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', '.github/workflows/check.yml']
+    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,3 +51,11 @@ jobs:
           python3 memory.py show dialogue > private/guidance.json
           python3 -c "import json; s=json.load(open('private/guidance.json')); assert s['pairs'] == 3 and s['selected'] == ['agency']"
           python3 workshop.py prompt private/packet.json --db :memory: | grep -F 'Let supporting characters'
+      - name: Build, verify and commit a synthetic chapter
+        run: |
+          python3 pipeline.py build examples/harbour/book.json private/harbour-run --db private/harbour.sqlite --memory off --writer python3 examples/harbour/fixture.py
+          diff -u examples/harbour/chapter.md private/harbour-run/chapter.md
+          test ! -e private/harbour.sqlite
+          python3 pipeline.py commit private/harbour-run --db private/harbour.sqlite
+          python3 engine.py show --db private/harbour.sqlite > private/state.json
+          python3 -c "import json; state=json.load(open('private/state.json')); assert state['revision'] == 2 and 'lock open' in state['state']['cast']['Ivo']['knows']"

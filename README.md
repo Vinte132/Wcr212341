@@ -1,8 +1,20 @@
-# Scene simulator · v0.5
+# Scene simulator · v0.6
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Build a chapter in one command
+
+[Chapter guide](PIPELINE.md) · [Read the example chapter](examples/harbour/chapter.md) · [View its scenarios](examples/harbour/book.json)
+
+Run this offline demonstration with the prepared example writer. For original prose, supply a trusted writer executable.
+
+```sh
+python3 pipeline.py build examples/harbour/book.json private/harbour-run --db private/harbour.sqlite --memory off --writer python3 examples/harbour/fixture.py
+```
+
+Open private/harbour-run/chapter.md for the manuscript. The report and alternatives stay separate. Saving a chapter to story history requires an explicit commit.
 
 ## Carry feedback into future scenes
 

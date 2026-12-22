@@ -1,0 +1,66 @@
+{
+  "view": {
+    "pov": "Ellis",
+    "kind": "dialogue",
+    "initial": {
+      "at": "loft",
+      "goal": "Protect passengers",
+      "knows": [],
+      "skills": []
+    },
+    "beats": [
+      {
+        "actor": "Ellis",
+        "at": "loft",
+        "action": "Walk to the ferry for inspection",
+        "move": "pier",
+        "time": 1
+      },
+      {
+        "time": 2,
+        "speaker": "Mara",
+        "at": "pier",
+        "fact": "channel blocked"
+      },
+      {
+        "actor": "Ellis",
+        "at": "pier",
+        "action": "Inspect the gangplank",
+        "time": 2
+      },
+      {
+        "actor": "Ellis",
+        "at": "pier",
+        "action": "Hold the ferry",
+        "requires": [
+          "channel blocked"
+        ],
+        "time": 3
+      }
+    ]
+  },
+  "seed": 42,
+  "words": 800,
+  "anchors": [
+    "Ellis",
+    "Mara"
+  ],
+  "calls": 10,
+  "conditions": [
+    {
+      "trial": 1,
+      "size": 400,
+      "approach": "Natural continuous prose"
+    },
+    {
+      "trial": 1,
+      "size": 200,
+      "approach": "Natural continuous prose"
+    },
+    {
+      "trial": 1,
+      "size": 800,
+      "approach": "Natural continuous prose"
+    }
+  ]
+}

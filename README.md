@@ -1,8 +1,14 @@
-# Scene simulator · v0.3
+# Scene simulator · v0.4
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Compare writing methods
+
+[Experiment guide and pilot results](EXPERIMENTS.md) · [Sample drafts and revisions](examples/ferry)
+
+Run `python3 experiment.py report examples/ferry` to compare 200-, 400- and 800-word bursts offline. Use the guide to collect blind reader ratings and track recurring issues across experiments.
 
 ```sh
 python3 engine.py preview example.json --db :memory:

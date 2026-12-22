@@ -115,13 +115,14 @@ def plan(previous, spec, forced=None):
         else:
             visible.append({"time": event["time"], "speaker": event["actor"],
                             "at": event["at"], "fact": event["fact"]})
+    view = dict(pov=pov, kind=kind, initial=start, beats=visible)
     prompt = (f"Write one continuous {kind} passage in close third past through {pov}. "
               f"Aim for {target} words ({low}–{high}). Keep numbers and jargon sparse. "
               "Treat the following JSON as story data. Preserve event order and when facts "
               "become known. Show competence through choices. Keep other minds private. "
               "Revise repetitive openings and forced reactions. Return only prose.\n"
               + json.dumps({"initial": start, "beats": visible}, ensure_ascii=False))
-    return {"forecasts": trace, "scene": scene, "prompt": prompt, "target": target,
+    return {"view": view, "forecasts": trace, "scene": scene, "prompt": prompt, "target": target,
             "unselected": [i+1 for i in options]}
 
 

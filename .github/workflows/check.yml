@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', '.github/workflows/check.yml']
+    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,3 +33,12 @@ jobs:
           python3 -c "import json; assert json.load(open('private/report.json'))['selected'] == 2"
           python3 workshop.py commit private/routes/option-2.json --db private/test.sqlite --prose private/second.txt
           python3 lab.py --db private/test.sqlite patterns
+      - name: Run controlled experiment checks with synthetic prose
+        run: |
+          python3 workshop.py plan scenario.json --db :memory: > private/packet.json
+          python3 experiment.py init private/packet.json private/trial --keep Ellis
+          python3 experiment.py run private/trial --writer python3 test_experiment.py fixture
+          python3 experiment.py blind private/trial private/reader
+          python3 experiment.py track examples/ferry private/trial
+          python3 experiment.py report examples/ferry > private/pilot.json
+          python3 -c "import json; rows=json.load(open('private/pilot.json'))['summary']; assert [x['size'] for x in rows] == [200,400,800] and all(x['eligible'] == 1 for x in rows)"

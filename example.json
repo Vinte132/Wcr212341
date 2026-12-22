@@ -1,0 +1,13 @@
+{
+  "cast": {
+    "Mara": {"at": "pier", "goal": "Recover the mail", "skills": ["dive"]},
+    "Ellis": {"at": "loft", "goal": "Send the last ferry out"}
+  },
+  "events": [
+    {"time": 3, "actor": "Mara", "at": "pier", "action": "Inspect the wreck", "uses": ["dive"], "learns": ["channel blocked"]},
+    {"time": 4, "actor": "Ellis", "at": "loft", "action": "Go to the ferry", "move": "pier"},
+    {"time": 5, "actor": "Mara", "at": "pier", "action": "Warn Ellis", "tells": "Ellis", "fact": "channel blocked"},
+    {"time": 6, "actor": "Ellis", "at": "pier", "action": "Hold the ferry", "requires": ["channel blocked"]}
+  ],
+  "draft": "By the time Ellis reached the pier, Mara had one arm through the ladder and a wet mailbag in her teeth. He took the bag. ‘Whatever you do,’ she said, coughing up river water, ‘keep that ferry here. The wreck’s right across the channel.’ Ellis waved the deckhand off the mooring line."
+}

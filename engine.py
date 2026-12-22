@@ -1,0 +1,127 @@
+"""Local scene simulator. The only persistent operation is commit."""
+import argparse
+import json
+import re
+import sqlite3
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def strings(obj, key):
+    values = obj.get(key, [])
+    require(isinstance(values, list) and all(isinstance(v, str) and v.strip()
+            for v in values), f"Expected a list of names for {key}")
+    return values
+
+
+def name(obj, key):
+    value = obj[key]
+    require(isinstance(value, str) and value.strip(), f"Missing {key}")
+    return value
+
+
+def review(text):
+    """Return prose observations, never editorial verdicts."""
+    sentences = [re.findall(r"[\w'’]+", s.lower())
+                 for s in re.split(r'[.!?]+\s*', text)]
+    sentences = [s for s in sentences if s]
+    flags = []
+    for i in range(2, len(sentences)):
+        group = sentences[i-2:i+1]
+        if len({s[0] for s in group}) == 1:
+            flags.append(f"RF-01 repeated opening near sentence {i+1}")
+        if all(len(s) <= 4 for s in group):
+            flags.append(f"RF-02 short sentence run near sentence {i+1}")
+    if len(re.findall(r'\b\d+\b', text)) >= 4:
+        flags.append("RF-12 check whether every number matters")
+    if re.search(r'\bnot\b[^.!?]{1,60}\bbut\b', text, re.I):
+        flags.append("RF-19 check contrast phrasing")
+    return flags
+
+
+def simulate(previous, scene):
+    require(isinstance(scene, dict), "Expected a scene object")
+    require(set(scene) <= {'cast', 'events', 'draft'}, "Unknown scene field")
+    state = json.loads(json.dumps(previous))
+    cast = state["cast"]
+    additions = scene.get("cast", {})
+    require(isinstance(additions, dict), "Expected cast object")
+    for who, person in additions.items():
+        require(who.strip() and who not in cast, f"Duplicate or blank actor {who}")
+        require(isinstance(person, dict) and set(person) <=
+                {"at", "goal", "knows", "skills"}, f"Bad profile for {who}")
+        cast[who] = dict(at=name(person, "at"), goal=name(person, "goal"),
+                         knows=strings(person, "knows"), skills=strings(person, "skills"))
+    events = scene.get("events")
+    require(isinstance(events, list) and events, "Provide at least one event")
+    for index, event in enumerate(events, 1):
+        require(isinstance(event, dict) and set(event) <= {
+            "time", "actor", "at", "requires", "uses", "learns", "tells",
+            "fact", "move", "action"}, f"Bad event {index}")
+        t = event["time"]
+        require(type(t) is int and t >= state["time"], f"RF-18 invalid time at event {index}")
+        state["time"] = t
+        actor = name(event, "actor")
+        name(event, "action")
+        require(actor in cast, f"Unknown actor {actor}")
+        p = cast[actor]
+        require(p["at"] == name(event, "at"), f"{actor} is at {p['at']}")
+        for field, attr, code in [("requires", "knows", "RF-07"), ("uses", "skills", "RF-14")]:
+            missing = set(strings(event, field)) - set(p[attr])
+            require(not missing, f"{code} {actor} lacks {sorted(missing)}")
+        require(("tells" in event) == ("fact" in event), "Pair tells with fact")
+        if "tells" in event:
+            target = name(event, "tells")
+            fact = name(event, "fact")
+            require(target in cast and cast[target]["at"] == p["at"],
+                    f"{target} is unavailable at {p['at']}")
+            require(fact in p["knows"], f"RF-07 {actor} cannot pass on {fact}")
+            cast[target]["knows"] = sorted(set(cast[target]["knows"]) | {fact})
+        p["knows"] = sorted(set(p["knows"]) | set(strings(event, "learns")))
+        if "move" in event:
+            p["at"] = name(event, "move")
+    draft = scene.get("draft", "")
+    require(isinstance(draft, str), "Expected draft text")
+    return state, review(draft)
+
+
+def run(db, mode, scene=None):
+    with db:
+        db.execute("CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, scene TEXT, state TEXT)")
+        if mode == "commit":
+            db.execute("BEGIN IMMEDIATE")
+        rows = db.execute("SELECT id,scene,state FROM history ORDER BY id").fetchall()
+        state = json.loads(rows[-1][2]) if rows else {"time": 0, "cast": {}}
+        if mode == "show":
+            return {"revision": len(rows), "state": state}
+        drafts = [json.loads(row[1]).get("draft", "") for row in rows]
+        if mode == "chapter":
+            text = "\n\n".join(filter(None, drafts))
+            return {"chapter": text, "review": review(text)}
+        require(mode in {"preview", "commit"}, "Unknown mode")
+        result, flags = simulate(state, scene)
+        if mode == "commit":
+            db.execute("INSERT INTO history(scene,state) VALUES (?,?)",
+                       (json.dumps(scene), json.dumps(result)))
+        return {"mode": mode, "revision": len(rows) + int(mode == "commit"),
+                "state": result, "review": flags}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["preview", "commit", "show", "chapter"])
+    parser.add_argument("file", nargs="?", type=Path)
+    parser.add_argument("--db", default="story.sqlite")
+    args = parser.parse_args()
+    if bool(args.file) != (args.mode in {"preview", "commit"}):
+        parser.error("Supply a scene file only for preview or commit")
+    try:
+        data = json.loads(args.file.read_text(encoding="utf8")) if args.file else None
+        print(json.dumps(run(sqlite3.connect(args.db), args.mode, data),
+                         indent=2, ensure_ascii=False))
+    except (ValueError, KeyError, OSError, sqlite3.Error) as error:
+        parser.error(str(error))

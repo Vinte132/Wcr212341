@@ -1,4 +1,4 @@
-# Scene simulator · v0.2
+# Scene simulator · v0.3
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
@@ -8,6 +8,42 @@ Python 3.10+ with the standard library is enough. Run from the project directory
 python3 engine.py preview example.json --db :memory:
 python3 -m unittest -v
 ```
+
+## Try two timelines
+
+Run from the checkout using a new destination directory. The demo uses invented characters and a local SQLite file. Both workers start at the same saved revision.
+
+```sh
+mkdir -p private
+python3 lab.py --db private/story.sqlite explore choices.json private/routes
+python3 workshop.py prompt private/routes/option-2.json --db private/story.sqlite
+```
+
+Sela can board a launch now or inspect a lock. The first route earns 8 immediately. The second earns 2 plus a discounted 20 for opening the lock next turn. Inspect the outcomes on screen and the forecasts in each JSON packet. Set depth to 1 in a copy of choices.json to see why the immediate decision changes. Each packet constrains its first choice, so its forecast list omits competing first moves. Use workshop.py plan for the full forecast list.
+
+Explore runs one branch for each feasible first action of the viewpoint character (1–12), using two processes by default. Change concurrency with --workers 1 through 4. Other actors keep deciding independently. No history is committed. A destination must be new to protect earlier plans. Choosing a packet for commit invalidates its siblings against the updated story.
+
+### Compare and revise
+
+```sh
+echo "Sela waited. Sela stood. Sela stared." > private/a.txt
+echo "Sela fitted the spare pin and watched the lock swing open." > private/b.txt
+python3 lab.py --db private/story.sqlite compare private/routes/option-2.json private/a.txt private/b.txt --keep Sela
+python3 workshop.py commit private/routes/option-2.json --db private/story.sqlite --prose private/b.txt
+python3 lab.py --db private/story.sqlite patterns
+```
+
+Compare accepts up to 12 drafts. Lower penalty wins, with one point per warning or distinct repeated opening from another chapter plus fractional distance from the word target. Ties favour earlier drafts. Each --keep phrase must appear as a case-insensitive substring. If none qualify, selected is null. Scores measure surface patterns only. Read the prose for meaning, continuity and voice before committing.
+
+To request automatic revisions, add **--rounds 2 --writer my-writer** to compare before committing. The executable receives the viewpoint prompt, current best draft, required phrases and diagnostics on stdin. Use a trusted writer and check its data policy. The program accepts up to three rounds and stops after a failed improvement. Returned JSON includes every revision, a one-based selection across originals then revisions, and the winning prose. No source text is overwritten. Save any chosen revision as plain text before committing.
+
+Assign a chapter string to each scenario. Patterns groups committed bursts by chapter, reports review flags and shows identical six-word sentence openings across chapters. Earlier unlabelled scenes share one group.
+
+### Decision model
+
+Depth defaults to 1 for existing stories. At depths 2–4, each feasible first action gets a bounded search over the actor’s own supplied options. Up to six paths survive each step. Follow-ups exclude messages since future listeners may leave. Future rewards are discounted by 15% per step. At the last tick, immediate goal matching takes precedence. This models planning with known outcomes, so avoid declaring a secret discovery as a guaranteed reward if the actor cannot anticipate it.
+
+Profiles can carry traits and directional trust maps with integers from -10 to 10. Actions change the acting character’s scores by named deltas within those bounds, clamped on application. Trust keys must name another character. A message gains the speaker’s trust in its listener. Affinity adds each named trait multiplied by its weight. Scenario authors choose these effects. Forecasts, raw outcomes and packets contain private information. Share only the reviewed prompt with a writer.
 
 ## What-If Fiction Workshop
 
@@ -37,7 +73,7 @@ For the next burst, copy scenario.json into private/, remove existing cast entri
 
 ### How choices work
 
-All actors decide from the same start-of-tick state. A feasible option needs a matching place, required facts and skills, and a present listener for messages. Any known fact listed in unless blocks the option. An exact goal match wins, then higher integer priority, then earlier list position. Messages resolve before movements. New facts can guide choices on the next tick. Planning ends when no one can act or the tick budget expires. Writers supply the options and consequences. The planner does not invent motives or model physical collisions.
+All actors decide from the same start-of-tick state. A feasible option needs a matching place, required facts and skills, and a present listener for messages. Any known fact listed in unless blocks the option. At depth 1 an exact goal match wins, followed by adjusted priority and then earlier list position. Messages resolve before movements. New facts can guide choices on the next tick. Planning ends when no one can act or the tick budget expires. Writers supply the options and consequences. The planner does not invent motives or model physical collisions.
 
 The prompt includes only the viewpoint profile, that character’s actions and facts explicitly told to them. Encode witnessed discoveries with learns. Check free-text action descriptions for spoilers. Passage length varies with visible actions and information density. The kind field selects the range.
 

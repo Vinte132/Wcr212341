@@ -58,9 +58,23 @@ def review(text):
     return flags
 
 
+def weights(value):
+    require(isinstance(value, dict) and all(k.strip() and type(v) is int and
+            -10 <= v <= 10 for k, v in value.items()), "Expected named weights from -10 to 10")
+    return value
+
+
+def change(person, field, delta):
+    scores = person.setdefault(field, {})
+    for key, amount in weights(delta).items():
+        scores[key] = max(-10, min(10, scores.get(key, 0) + amount))
+
+
 def simulate(previous, scene, *, setup=False):
     require(isinstance(scene, dict), "Expected a scene object")
-    require(set(scene) <= {'cast', 'events', 'draft'}, "Unknown scene field")
+    require(set(scene) <= {'cast', 'events', 'draft', 'chapter'}, "Unknown scene field")
+    if "chapter" in scene:
+        name(scene, "chapter")
     state = json.loads(json.dumps(previous))
     cast = state["cast"]
     additions = scene.get("cast", {})
@@ -68,15 +82,20 @@ def simulate(previous, scene, *, setup=False):
     for who, person in additions.items():
         require(who.strip() and who not in cast, f"Duplicate or blank actor {who}")
         require(isinstance(person, dict) and set(person) <=
-                {"at", "goal", "knows", "skills"}, f"Bad profile for {who}")
+                {"at", "goal", "knows", "skills", "traits", "trust"}, f"Bad profile for {who}")
         cast[who] = dict(at=name(person, "at"), goal=name(person, "goal"),
                          knows=strings(person, "knows"), skills=strings(person, "skills"))
+        for field in ("traits", "trust"):
+            if field in person:
+                cast[who][field] = weights(person[field]).copy()
+    for who in additions:
+        require(set(cast[who].get("trust", {})) <= cast.keys() - {who}, "Unknown trust target")
     events = scene.get("events")
     require(isinstance(events, list) and (events or setup), "Provide at least one event")
     for index, event in enumerate(events, 1):
         require(isinstance(event, dict) and set(event) <= {
             "time", "actor", "at", "requires", "uses", "learns", "tells",
-            "fact", "move", "action"}, f"Bad event {index}")
+            "fact", "move", "action", "trust", "traits"}, f"Bad event {index}")
         t = event["time"]
         require(type(t) is int and t >= state["time"], f"RF-18 invalid time at event {index}")
         state["time"] = t
@@ -97,6 +116,10 @@ def simulate(previous, scene, *, setup=False):
             require(fact in p["knows"], f"RF-07 {actor} cannot pass on {fact}")
             cast[target]["knows"] = sorted(set(cast[target]["knows"]) | {fact})
         p["knows"] = sorted(set(p["knows"]) | set(strings(event, "learns")))
+        require(set(weights(event.get("trust", {}))) <= cast.keys() - {actor}, "Unknown trust target")
+        for field in ("traits", "trust"):
+            if field in event:
+                change(p, field, event[field])
         if "move" in event:
             p["at"] = name(event, "move")
     draft = scene.get("draft", "")

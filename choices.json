@@ -1,0 +1,13 @@
+{
+  "kind": "discovery", "pov": "Sela", "depth": 3, "ticks": 3, "chapter": "Harbour",
+  "cast": {
+    "Sela": {"at": "quay", "goal": "Keep the fleet moving", "traits": {"curiosity": 2}, "trust": {"Ivo": 1}},
+    "Ivo": {"at": "quay", "goal": "Find shelter"}
+  },
+  "options": [
+    {"actor":"Sela", "at":"quay", "action":"Catch the departing launch", "move":"sea", "priority":8},
+    {"actor":"Sela", "at":"quay", "action":"Inspect the lock gearing", "learns":["pin missing"], "affinity":{"curiosity":1}, "traits":{"curiosity":1}, "trust":{"Ivo":2}},
+    {"actor":"Sela", "at":"quay", "action":"Fit a spare and reopen the lock", "requires":["pin missing"], "goal":"Keep the fleet moving", "learns":["lock open"], "move":"tower"},
+    {"actor":"Ivo", "at":"quay", "action":"Wait inside the shed", "move":"shed", "learns":["roof leaks"]}
+  ]
+}

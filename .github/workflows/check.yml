@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'example.json', 'scenario.json', '.github/workflows/check.yml']
+    paths: ['*.py', 'example.json', 'scenario.json', 'choices.json', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,3 +24,12 @@ jobs:
           python3 workshop.py preview private/plan.json --prose private/demo.txt
           python3 workshop.py commit private/plan.json --prose private/demo.txt
           python3 engine.py chapter
+      - name: Explore and compare alternatives
+        run: |
+          python3 lab.py --db private/test.sqlite explore choices.json private/routes
+          echo "Sela waited. Sela stood. Sela stared." > private/first.txt
+          echo "Sela fitted the spare pin and watched the lock swing open." > private/second.txt
+          python3 lab.py --db private/test.sqlite compare private/routes/option-2.json private/first.txt private/second.txt --keep Sela > private/report.json
+          python3 -c "import json; assert json.load(open('private/report.json'))['selected'] == 2"
+          python3 workshop.py commit private/routes/option-2.json --db private/test.sqlite --prose private/second.txt
+          python3 lab.py --db private/test.sqlite patterns

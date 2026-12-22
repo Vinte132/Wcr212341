@@ -6,7 +6,8 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
-from engine import name, require, run, simulate, strings
+from strategy import feasible, forecast, utility
+from engine import weights, name, require, run, simulate, strings
 
 RANGES = {"discovery": (150, 250), "combat": (200, 350),
           "emotion": (250, 400), "dialogue": (300, 500),
@@ -15,41 +16,53 @@ RANGES = {"discovery": (150, 250), "combat": (200, 350),
 LIMIT = 100
 
 
-def choose(state, options, tick):
+def choose(state, options, tick, depth=1, force=None, trace=None):
     """Each actor proposes one feasible move. Resolve in stable initiative order."""
     proposals = {}
     for index, option in options.items():
         actor = option["actor"]
         person = state["cast"][actor]
-        if option["at"] != person["at"]:
+        if force and actor == force[0] and index != force[1]:
+            continue
+        if not feasible(person, option):
             continue
         if "tells" in option and state["cast"][option["tells"]]["at"] != person["at"]:
             continue
-        if not set(option.get("requires", [])) <= set(person["knows"]):
-            continue
-        if "fact" in option and option["fact"] not in person["knows"]:
-            continue
-        if not set(option.get("uses", [])) <= set(person["skills"]):
-            continue
-        if set(option.get("unless", [])) & set(person["knows"]):
-            continue
-        score = (option.get("goal") == person["goal"], option.get("priority", 0), -index)
-        event = {k: v for k, v in option.items() if k not in {"unless", "goal", "priority"}}
+        if depth > 1:
+            pool = {k: v for k, v in options.items() if v["actor"] == actor}
+            value, path = forecast(person, pool, index, depth)
+            score = (value, -index)
+            if trace is not None:
+                trace.append(dict(tick=tick, actor=actor, path=path, value=round(value, 3)))
+        else:
+            score = (option.get("goal") == person["goal"], utility(person, option), -index)
+        event = {k: v for k, v in option.items() if k not in {"unless", "goal", "priority", "affinity"}}
         event["time"] = tick
         if actor not in proposals or score > proposals[actor][0]:
             proposals[actor] = score, index, event
-    # Deliver messages before anyone who was present leaves.
-    return sorted(proposals.values(), key=lambda x: ("tells" not in x[2], x[1]))
+    # A moving speaker must still be present for other incoming messages.
+    ordered = sorted(proposals.values(), key=lambda x: ("tells" not in x[2], x[1]))
+    departures = []
+    for _, _, event in ordered:
+        if "tells" in event and "move" in event:
+            departures.append(dict(time=tick, actor=event["actor"], at=event["at"],
+                                   action="Depart after the exchange", move=event.pop("move")))
+    return ordered, departures
 
 
-def plan(previous, spec):
-    require(isinstance(spec, dict) and set(spec) <= {"cast", "options", "ticks", "kind", "pov"},
+def plan(previous, spec, forced=None):
+    require(isinstance(spec, dict) and set(spec) <= {"cast", "options", "ticks", "kind", "pov", "depth", "chapter"},
             "Unknown scenario field")
     ticks = spec.get("ticks", 8)
     require(type(ticks) is int and 1 <= ticks <= LIMIT, "ticks must be 1..100")
+    depth = spec.get("depth", 1)
+    require(type(depth) is int and 1 <= depth <= 4, "depth must be 1..4")
+    trace = []
     raw = spec["options"]
     require(isinstance(raw, list) and 0 < len(raw) <= LIMIT, "Supply 1..100 options")
     scene = {"cast": spec.get("cast", {}), "events": []}
+    if "chapter" in spec:
+        scene["chapter"] = name(spec, "chapter")
     state = simulate(previous, scene, setup=True)[0]
     pov = name(spec, "pov")
     require(pov in state["cast"], "Unknown viewpoint")
@@ -59,8 +72,12 @@ def plan(previous, spec):
     for option in raw:
         require(isinstance(option, dict) and set(option) <= {
             "actor", "action", "at", "requires", "uses", "learns", "move",
-            "fact", "tells", "goal", "priority", "unless"}, "Invalid option fields")
+            "fact", "tells", "goal", "priority", "unless", "affinity", "trust", "traits"}, "Invalid option fields")
         require(name(option, "actor") in state["cast"], "Unknown actor")
+        for field in ("traits", "trust", "affinity"):
+            weights(option.get(field, {}))
+        require(set(option.get("trust", {})) <= state["cast"].keys() - {option["actor"]},
+                "Unknown trust target")
         require(type(option.get("priority", 0)) is int, "Expected integer priority")
         require(("fact" in option) == ("tells" in option), "Pair tells with fact")
         for key in ("at", "action", "move", "goal", "tells", "fact"):
@@ -71,12 +88,18 @@ def plan(previous, spec):
         for key in ("requires", "uses", "unless", "learns"):
             strings(option, key)
     start = state["cast"][pov]
-    for _ in range(ticks):
-        moves = choose(state, options, state["time"] + 1)
+    for step in range(ticks):
+        force = (pov, forced) if forced is not None and step == 0 else None
+        moves, departures = choose(state, options, state["time"] + 1, min(depth, ticks-step), force, trace)
+        if force:
+            require(any(i == forced for _, i, _ in moves), "Infeasible first choice")
         if not moves:
             break
         for _, index, event in moves:
             del options[index]
+            scene["events"].append(event)
+            state, _ = simulate(state, {"events": [event]})
+        for event in departures:
             scene["events"].append(event)
             state, _ = simulate(state, {"events": [event]})
     require(scene["events"], "No feasible action. Check locations, facts and skills.")
@@ -88,7 +111,7 @@ def plan(previous, spec):
     visible = []
     for event in beats:
         if event["actor"] == pov:
-            visible.append(event)
+            visible.append({k: v for k, v in event.items() if k not in {"trust", "traits"}})
         else:
             visible.append({"time": event["time"], "speaker": event["actor"],
                             "at": event["at"], "fact": event["fact"]})
@@ -98,7 +121,7 @@ def plan(previous, spec):
               "become known. Show competence through choices. Keep other minds private. "
               "Revise repetitive openings and forced reactions. Return only prose.\n"
               + json.dumps({"initial": start, "beats": visible}, ensure_ascii=False))
-    return {"scene": scene, "prompt": prompt, "target": target,
+    return {"forecasts": trace, "scene": scene, "prompt": prompt, "target": target,
             "unselected": [i+1 for i in options]}
 
 

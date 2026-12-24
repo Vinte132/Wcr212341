@@ -8,6 +8,12 @@ Python 3.10+ with the standard library is enough. Run from the project directory
 
 Review flags familiar phrases that assign human feelings to objects or sounds. Each RF-21 warning identifies the line and phrase. Check what the viewpoint character can hear, see or feel before rewriting. Figurative language may be deliberate. The detector recognises a limited set of English phrases and never rewrites a draft.
 
+## Rule sweep
+
+`python3 sweep.py` tries every order of events in a small invented setting under every set of rules, then lists the bad endings and the shortest way to each. Use the paths as what-if events for a story.
+
+The report says how many rule sets give different results and which rules caused the difference. Tests check hand-worked answers, replay every reported path, compare with a random search and fail if a rule never matters. The sweep only finds problems its rules describe. It does not measure how anything feels.
+
 ## Continue a private serial
 
 [Serial chapter guide](SERIAL.md) · Plan a chapter, write the scenes yourself or with a chat assistant, check the assembled text and carry state into the next chapter. A portable save includes the story so far. Keep it private. This workflow needs no external writer program.

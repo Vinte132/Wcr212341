@@ -22,7 +22,7 @@ jobs:
       - name: Start local inference
         run: |
           docker run -d --name model -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
-          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/
+          curl --retry 15 --retry-all-errors --max-time 5 --retry-delay 2 -fsS http://127.0.0.1:11434/
           docker exec model ollama pull qwen2.5:1.5b > /dev/null 2>&1 || docker exec model ollama pull qwen2.5:1.5b
           docker exec model ollama list
       - run: python3 panel.py ${{ matrix.role }} calibration.json private/panel

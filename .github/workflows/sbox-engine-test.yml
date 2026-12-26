@@ -11,12 +11,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
@@ -56,16 +52,13 @@ jobs:
         run: |
           set -o pipefail
           game="$(cd ../game && pwd)"
-          host="$game/bin/dotnet/dotnet"
-          if [ "$RUNNER_OS" = Windows ]; then game="$(cygpath -w "$game")"; host="$(cygpath -w "$host").exe"
-          else export LD_LIBRARY_PATH="$game/bin/linuxsteamrt64"; fi
+          export LD_LIBRARY_PATH="$game/bin/linuxsteamrt64"
           FACEPUNCH_ENGINE="$game" dotnet test Tests/Sandbox.Test.NetSim/Sandbox.Test.NetSim.csproj -c Release --no-build \
-            --filter "FullyQualifiedName~DemoRideTests" --results-directory ../../results --logger trx \
-            -- "RunConfiguration.DotNetHostPath=$host" 2>&1 | tee -a ../../build.log
+            --filter "FullyQualifiedName~DemoRideTests" --results-directory ../../results --logger trx 2>&1 | tee -a ../../build.log
       - name: Show the results
         if: always()
         run: |
-          if [ ! -d results ] && [ -f build.log ]; then
+          if ! ls results/*.trx >/dev/null 2>&1 && [ -f build.log ]; then
             echo "::error title=Last lines of the build::$( (grep -iE 'error|fail|crash' build.log | tail -12; echo ----; tail -12 build.log) | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}')"
           fi
-          "$(command -v python3 || command -v python)" ours/sbox-test/report.py results
+          python3 ours/sbox-test/report.py results

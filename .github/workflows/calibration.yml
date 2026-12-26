@@ -1,0 +1,75 @@
+name: Scene calibration
+on:
+  push:
+    branches: [main]
+    paths: [brain.py, calibration.json, .github/workflows/calibration.yml]
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: Worker jobs (1 to 20)
+        type: number
+        default: 4
+      trials:
+        description: Total trials (20 to 1000000)
+        type: number
+        default: 400
+permissions:
+  contents: read
+env:
+  WORKERS: ${{ inputs.workers || 20 }}
+  TRIALS: ${{ inputs.trials || 400 }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      slots: ${{ steps.split.outputs.slots }}
+    steps:
+      - id: split
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, json
+          n = int(os.environ["WORKERS"])
+          if not 1 <= n <= 20 or not 20 <= int(os.environ["TRIALS"]) <= 1000000:
+              raise SystemExit("Invalid size")
+          print("slots=" + json.dumps(list(range(n))))
+          PY
+  sample:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        slot: ${{ fromJSON(needs.prepare.outputs.slots) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 brain.py shard calibration.json private/run --workers "$WORKERS" --trials "$TRIALS" --index "${{ matrix.slot }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.slot }}
+          path: private/run/part-*.json
+          retention-days: 1
+          overwrite: true
+  reconcile:
+    needs: sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: private/run
+          merge-multiple: true
+      - run: python3 brain.py merge calibration.json private/run --workers "$WORKERS" --trials "$TRIALS" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibration
+          path: private/run/report/
+          overwrite: true
+          retention-days: 7

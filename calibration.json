@@ -1,0 +1,24 @@
+{
+  "seed": 617,
+  "scenario": {
+    "kind": "discovery", "pov": "Lee", "ticks": 3, "depth": 2,
+    "cast": {
+      "Lee": {"at":"flat", "goal":"Understand the notice", "traits":{"curiosity":2}},
+      "Sam": {"at":"flat", "goal":"Get to work", "knows":["the buses stopped"]}
+    },
+    "options": [
+      {"actor":"Lee","at":"flat","action":"Read the notice","learns":["departure time"],"affinity":{"curiosity":1}},
+      {"actor":"Lee","at":"flat","action":"Check the alarm","learns":["local time"]},
+      {"actor":"Lee","at":"flat","action":"Compare both clocks","requires":["local time","departure time"]},
+      {"actor":"Lee","at":"flat","action":"Ask about a lift","requires":["the buses stopped"]},
+      {"actor":"Sam","at":"flat","action":"Share the transit alert","tells":"Lee","fact":"the buses stopped"},
+      {"actor":"Sam","at":"flat","action":"Walk to work","move":"street"},
+      {"actor":"Sam","at":"flat","action":"Look for the car keys","learns":["keys found"]},
+      {"actor":"Sam","at":"flat","action":"Drive to work","requires":["keys found"],"move":"street"}
+    ]
+  },
+  "ranges":[[0,10],[0,10],[0,10],[0,10],[0,10],[0,20],[0,10],[0,10]],
+  "focus":{"reasoning":["Compare both clocks"],"family":["Share the transit alert"],"consequences":["Ask about a lift"]},
+  "samples":["Lee went back to bed under the assumption that the alarm would ring again.", "Lee checked the alarm. Another forty minutes. He pulled the blanket over his ear."],
+  "watch":["Ascendant","Primordial"]
+}

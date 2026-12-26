@@ -1,0 +1,56 @@
+name: Fiction review integration test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/panel.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [psychology, editor, continuity, skeptic]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest test_panel
+      - name: Start local inference
+        run: |
+          docker run -d --name model -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/
+          docker exec model ollama pull qwen2.5:1.5b > /dev/null 2>&1 || docker exec model ollama pull qwen2.5:1.5b
+          docker exec model ollama list
+      - run: python3 panel.py ${{ matrix.role }} calibration.json private/panel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vote-${{ matrix.role }}
+          path: private/panel/vote-*.json
+          overwrite: true
+          retention-days: 1
+  collect:
+    needs: review
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vote-*
+          path: private/panel
+          merge-multiple: true
+      - run: python3 panel.py combine calibration.json private/panel
+      - name: Show synthetic test reviews
+        run: cat private/panel/panel.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel
+          path: private/panel/panel.json
+          overwrite: true
+          retention-days: 7

@@ -42,35 +42,49 @@ public class DemoRideTests
 			Assert.AreEqual( expected, GoingTo( sim, peer, id ), $"{message} ({peer} disagrees)" );
 	}
 
+	/// <summary>
+	/// A head start of a few frames is shorter than the connection delay, so neither player has heard about the other yet.
+	/// </summary>
+	static void CallBoth( NetSimulation sim, SimPeer owner, SimPeer guest, Guid id, int guestHeadStart )
+	{
+		if ( guestHeadStart < 0 ) Call( sim, owner, id );
+		else Call( sim, guest, id );
+
+		sim.Run( Math.Abs( guestHeadStart ) );
+
+		if ( guestHeadStart < 0 ) Call( sim, guest, id );
+		else Call( sim, owner, id );
+	}
+
 	[TestMethod]
-	[DataRow( 0.02f, 0f, true, DisplayName = "Both call, good connection, owner sent first" )]
-	[DataRow( 0.02f, 0f, false, DisplayName = "Both call, good connection, guest sent first" )]
-	[DataRow( 0.15f, 0.1f, true, DisplayName = "Both call, bad connection, owner sent first" )]
-	[DataRow( 0.15f, 0.1f, false, DisplayName = "Both call, bad connection, guest sent first" )]
-	public void OwnerGetsTheRideWhenBothCallAtOnce( float delay, float loss, bool ownerSentFirst )
+	[DataRow( 0.1f, 0f, -3, DisplayName = "Good connection, owner just ahead" )]
+	[DataRow( 0.1f, 0f, 0, DisplayName = "Good connection, same frame" )]
+	[DataRow( 0.1f, 0f, 3, DisplayName = "Good connection, guest just ahead" )]
+	[DataRow( 0.2f, 0.1f, -3, DisplayName = "Bad connection, owner just ahead" )]
+	[DataRow( 0.2f, 0.1f, 0, DisplayName = "Bad connection, same frame" )]
+	[DataRow( 0.2f, 0.1f, 3, DisplayName = "Bad connection, guest just ahead" )]
+	public void OwnerGetsTheRideWhenBothCallAtOnce( float delay, float loss, int guestHeadStart )
 	{
 		var (sim, owner, guest, id) = Start( delay, loss );
 		using var _ = sim;
 
-		Call( sim, ownerSentFirst ? owner : guest, id );
-		Call( sim, ownerSentFirst ? guest : owner, id );
+		CallBoth( sim, owner, guest, id, guestHeadStart );
 		sim.RunSeconds( 3 );
 
 		AssertEveryoneSees( sim, id, owner.Local.Id, "the owner should have the ride" );
 	}
 
 	/// <summary>
-	/// The same moment without the owner-first rule. The guest must win, which proves the test above can fail.
+	/// The guest is just ahead again, without the owner-first rule. The guest must win, which proves the test above can fail.
 	/// </summary>
 	[TestMethod]
 	public void WithoutTheRuleTheGuestTakesIt()
 	{
-		var (sim, _, guest, id) = Start( 0.05f, 0, ownerFirst: false );
-		using var __ = sim;
+		var (sim, owner, guest, id) = Start( 0.1f, 0, ownerFirst: false );
+		using var _ = sim;
 
-		Call( sim, guest, id );
-		Call( sim, sim.Clients[0], id );
-		sim.RunSeconds( 2 );
+		CallBoth( sim, owner, guest, id, 3 );
+		sim.RunSeconds( 3 );
 
 		AssertEveryoneSees( sim, id, guest.Local.Id, "first come, first served" );
 	}

@@ -1,0 +1,6 @@
+{
+  "regular": {"speed": 150, "patience_s": 10, "watching_s": 90, "presses": 2, "retries": 2, "knows_map": true, "tells": true, "fixes": true},
+  "first_timer": {"speed": 120, "patience_s": 8, "watching_s": 60, "presses": 2, "retries": 1},
+  "rushed": {"speed": 280, "patience_s": 3, "watching_s": 20, "presses": 3, "retries": 0, "knows_map": true},
+  "careful": {"speed": 110, "patience_s": 20, "watching_s": 120, "presses": 1, "retries": 2, "tells": true}
+}

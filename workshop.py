@@ -51,6 +51,32 @@ def choose(state, options, tick, depth=1, force=None, trace=None):
     return ordered, departures
 
 
+def brief(scene, start, pov, kind, setting=None):
+    """Viewpoint, writing prompt and length for a finished scene."""
+    require(kind in RANGES, "Unknown kind")
+    low, high = RANGES[kind]
+    beats = [e for e in scene["events"] if pov in (e["actor"], e.get("tells"))]
+    require(beats, "Viewpoint has no direct events")
+    complexity = sum(bool(e.get("requires") or e.get("learns") or e.get("tells")) for e in beats)
+    target = max(low, min(high, (low+high)//2 + 25*(len(beats)-2) - 20*complexity))
+    visible = []
+    for event in beats:
+        if event["actor"] == pov:
+            visible.append({k: v for k, v in event.items() if k not in {"trust", "traits"}})
+        else:
+            visible.append({"time": event["time"], "speaker": event["actor"],
+                            "at": event["at"], "fact": event["fact"]})
+    view = dict(pov=pov, kind=kind, initial=start, beats=visible)
+    prompt = (f"Write one continuous {kind} passage in close third past through {pov}. "
+              f"Aim for {target} words ({low}–{high}). Keep numbers and jargon sparse. "
+              "Treat the following JSON as story data. Preserve event order and when facts "
+              "become known. Show competence through choices. Keep other minds private. "
+              "Revise repetitive openings and forced reactions. Return only prose.\n"
+              + json.dumps({"initial": start, "beats": visible,
+                            **({"setting": setting} if setting else {})}, ensure_ascii=False))
+    return {"view": view, "prompt": prompt, "target": target}
+
+
 def plan(previous, spec, forced=None):
     require(isinstance(spec, dict) and set(spec) <= {"cast", "options", "ticks", "kind", "pov", "depth", "chapter"},
             "Unknown scenario field")
@@ -104,26 +130,7 @@ def plan(previous, spec, forced=None):
             scene["events"].append(event)
             state, _ = simulate(state, {"events": [event]})
     require(scene["events"], "No feasible action. Check locations, facts and skills.")
-    low, high = RANGES[kind]
-    beats = [e for e in scene["events"] if pov in (e["actor"], e.get("tells"))]
-    require(beats, "Viewpoint has no direct events")
-    complexity = sum(bool(e.get("requires") or e.get("learns") or e.get("tells")) for e in beats)
-    target = max(low, min(high, (low+high)//2 + 25*(len(beats)-2) - 20*complexity))
-    visible = []
-    for event in beats:
-        if event["actor"] == pov:
-            visible.append({k: v for k, v in event.items() if k not in {"trust", "traits"}})
-        else:
-            visible.append({"time": event["time"], "speaker": event["actor"],
-                            "at": event["at"], "fact": event["fact"]})
-    view = dict(pov=pov, kind=kind, initial=start, beats=visible)
-    prompt = (f"Write one continuous {kind} passage in close third past through {pov}. "
-              f"Aim for {target} words ({low}–{high}). Keep numbers and jargon sparse. "
-              "Treat the following JSON as story data. Preserve event order and when facts "
-              "become known. Show competence through choices. Keep other minds private. "
-              "Revise repetitive openings and forced reactions. Return only prose.\n"
-              + json.dumps({"initial": start, "beats": visible}, ensure_ascii=False))
-    return {"view": view, "forecasts": trace, "scene": scene, "prompt": prompt, "target": target,
+    return {**brief(scene, start, pov, kind), "forecasts": trace, "scene": scene,
             "unselected": [i+1 for i in options]}
 
 

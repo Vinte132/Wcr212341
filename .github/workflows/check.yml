@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'SERIAL.md', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
+    paths: ['*.py', 'SERIAL.md', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', 'worlds/**', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,16 @@ jobs:
       - run: python3 engine.py preview example.json --db ":memory:"
       - name: Rule sweep report
         run: python3 sweep.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: World report
+        run: |
+          python3 world.py check worlds/cloudyard
+          python3 world.py audit worlds/cloudyard | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 world.py sweep worlds/cloudyard | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 world.py audit worlds/cloudyard --change all > fixed.txt
+          grep -c ' 0 places to get stuck' fixed.txt | grep -qx 2
+          mkdir -p private
+          python3 world.py packet worlds/cloudyard --who Tomas --who Rin --who Abe --whatif "the power fails" --delay 40 --db private/yard.sqlite > private/yard.json
+          python3 workshop.py preview private/yard.json --db private/yard.sqlite --prose worlds/cloudyard/story-power.txt
       - name: Exercise the workshop with synthetic data
         run: |
           mkdir -p private

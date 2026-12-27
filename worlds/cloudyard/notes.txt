@@ -1,0 +1,41 @@
+index
+C01 | power | high | open | one breaker in the hall strands people in five other places
+C02 | power | high | open | the person beside the breaker does not know what it does
+C03 | room door | medium | open | a hand crank alone does not free the cave room
+C04 | lift | low | open | the cellar call button works but shows nothing
+
+C01 | power | severity: high | status: open | seen: 1
+what: the power fails while someone is in the lift, ferry, cellar, cave room or test yard
+why: the lift, ferry and room door all stop with the power, and the only breaker is in the hall
+result: they cannot leave until someone else happens to reach the hall
+fix: cellar stairs, a shaft ladder, a hand crank and a ferry battery, used together
+check: audit with --change all lists no places to get stuck
+source: from the design, not tested in game
+
+C02 | power | severity: high | status: open | seen: 1
+what: a first-timer stands beside the breaker while two people are stranded, and only presses the call button
+why: nothing says the box is safe to touch or what it brings back
+result: all three give up
+fix: a clear label on the breaker
+check: the same run with --change "clear label on the breaker" ends with all three arriving
+source: from the design, not tested in game
+
+C03 | room door | severity: medium | status: open | seen: 1
+what: adding a hand crank to the cave room did not help at first
+why: losing power also forces that door shut, so it closed again at once
+result: the obvious fix looked right and did nothing
+fix: the crank must also override the rule that shuts the door
+check: test_a_fix_must_really_work passes
+source: from the design, not tested in game
+
+C04 | lift | severity: low | status: open | seen: 1
+what: someone in the cellar calls the lift and sees no sign that it is coming
+why: the lift can only be seen from the hall and from inside it
+result: they press again or walk away
+fix: a light or a sound at the cellar button
+check: sweep no longer lists "it worked but nothing showed it"
+source: from the design, not tested in game
+
+story-power.txt
+from the simulation: the route, the stopped ferry, the dark lamps, the call button presses, the unused breaker, Rin in the lift, Abe on the ferry
+made up: Ines, the cart, the ban story, the sticker, every sound and gesture, and the clock times

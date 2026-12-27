@@ -1,0 +1,6 @@
+[
+  {"who": "Rin", "start": "landing", "goal": "cave room", "why": "Finish a build in peace", "brain": "regular"},
+  {"who": "Tomas", "start": "landing", "goal": "test yard", "why": "Try out a new cart before a friend logs off", "brain": "first_timer"},
+  {"who": "Hana", "start": "cave room", "goal": "landing", "why": "Meet someone at the landing", "brain": "regular"},
+  {"who": "Abe", "start": "test yard", "goal": "hall", "why": "Fetch a spare wheel", "brain": "careful"}
+]

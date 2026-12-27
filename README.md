@@ -1,8 +1,17 @@
-# Scene simulator · v0.7.1
+# Scene simulator · v0.8.0
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Walk through a world
+
+[World guide](WORLD.md) · Give places a position and size, link systems such as power, doors, rides and wind, and send walkers through. `world.py audit` finds every way to get stuck, `sweep` shows how different people cope, and `packet` turns one trip into a story prompt.
+
+```sh
+python3 world.py audit worlds/cloudyard
+python3 world.py sweep worlds/cloudyard
+```
 
 ## RF-21 editorial check
 

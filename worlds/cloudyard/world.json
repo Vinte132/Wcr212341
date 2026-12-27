@@ -1,0 +1,56 @@
+{
+  "name": "Cloudyard",
+  "source": "Invented. Every size, time and speed is a guess, not measured in game.",
+  "home": ["landing"],
+  "places": {
+    "landing": {"pos": [0, 0, 0], "size": [800, 800, 200], "sees": ["bridge", "court"], "look": "A round stone pad at the edge of an island, with open cloud on three sides."},
+    "bridge": {"pos": [1400, 0, 0], "size": [2000, 200, 200], "sees": ["landing", "court"], "look": "A narrow plank bridge with rope rails and a windsock on the middle post."},
+    "court": {"pos": [3000, 0, 0], "size": [1200, 1200, 300], "sees": ["landing", "bridge", "hall", "dock", "test yard"], "look": "A paved square. The hall stands on one side and steps lead down to a dock on the other."},
+    "hall": {"pos": [3000, 1400, 0], "size": [1000, 1600, 400], "look": "A long hall with workbenches, a breaker box by the door and a lift cage at the far end."},
+    "lift": {"pos": [0, 0, 0], "size": [120, 120, 150], "moves": true, "holds": 2, "look": "A steel cage with a single lever."},
+    "cellar": {"pos": [3700, 1400, -600], "size": [900, 900, 200], "look": "A rock-walled lobby under the hall with numbered steel doors."},
+    "cave room": {"pos": [4600, 1400, -600], "size": [800, 800, 200], "look": "A private building room cut into the cliff, with one wide window onto the clouds."},
+    "dock": {"pos": [3000, -1100, 0], "size": [800, 800, 200], "sees": ["court", "test yard"], "look": "A timber dock with a timetable board and a gap where the ferry ties up."},
+    "ferry": {"pos": [0, 0, 0], "size": [500, 900, 150], "moves": true, "holds": 6, "sees": ["dock", "test yard"], "look": "A flat open ferry with benches and a rail, running on a fixed line."},
+    "test yard": {"pos": [3000, -9000, 0], "size": [3000, 3000, 1000], "sees": ["court", "dock"], "look": "A separate wide platform, scorched in places, where people try out what they have built."}
+  },
+  "systems": {
+    "power": {"start": "on", "states": {"on": {}, "off": {}}, "broken": ["off"], "seen_from": ["hall"]},
+    "lights": {"start": "lit", "states": {"lit": {}, "dark": {}}, "broken": ["dark"], "follows": [{"when": {"power": "off"}, "set": "dark"}, {"when": {"power": "on"}, "set": "lit"}], "seen_from": ["hall", "cellar", "cave room", "lift", "court"]},
+    "wind": {"start": "calm", "states": {"calm": {"for": 90, "then": "rising"}, "rising": {"for": 10, "then": "gusting"}, "gusting": {"for": 25, "then": "calm"}}, "seen_from": ["landing", "bridge", "court", "dock"]},
+    "ferry line": {"start": "at the dock", "states": {"at the dock": {"for": 20, "then": "going out"}, "going out": {"for": 30, "then": "at the yard"}, "at the yard": {"for": 20, "then": "coming back"}, "coming back": {"for": 30, "then": "at the dock"}}, "runs_while": {"power": "on"}, "seen_from": ["dock", "ferry", "test yard"]},
+    "lift cage": {"start": "up", "states": {"up": {}, "going down": {"for": 8, "then": "down"}, "down": {}, "going up": {"for": 8, "then": "up"}}, "runs_while": {"power": "on"}, "seen_from": ["hall", "lift"]},
+    "room door": {"start": "shut", "states": {"shut": {}, "open": {"for": 6, "then": "shut"}}, "follows": [{"when": {"power": "off"}, "set": "shut"}], "seen_from": ["cellar", "cave room"]}
+  },
+  "links": [
+    {"name": "bridge steps", "from": "landing", "to": "bridge"},
+    {"name": "bridge gate", "from": "bridge", "to": "court", "needs": {"wind": ["calm", "rising"]}},
+    {"name": "hall doors", "from": "court", "to": "hall"},
+    {"name": "dock steps", "from": "court", "to": "dock"},
+    {"name": "upper lift gate", "from": "hall", "to": "lift", "length": 700, "needs": {"lift cage": "up"}},
+    {"name": "lower lift gate", "from": "lift", "to": "cellar", "length": 300, "needs": {"lift cage": "down"}},
+    {"name": "cave room door", "from": "cellar", "to": "cave room", "needs": {"room door": "open"}},
+    {"name": "dock gangway", "from": "dock", "to": "ferry", "length": 300, "needs": {"ferry line": "at the dock"}},
+    {"name": "yard gangway", "from": "ferry", "to": "test yard", "length": 600, "needs": {"ferry line": "at the yard"}}
+  ],
+  "controls": [
+    {"name": "breaker", "at": "hall", "system": "power", "press": {"off": "on"}},
+    {"name": "hall call button", "at": "hall", "system": "lift cage", "press": {"down": "going up"}, "needs": {"power": "on"}},
+    {"name": "cellar call button", "at": "cellar", "system": "lift cage", "press": {"up": "going down"}, "needs": {"power": "on"}},
+    {"name": "lift lever", "at": "lift", "system": "lift cage", "press": {"up": "going down", "down": "going up"}, "needs": {"power": "on"}},
+    {"name": "outer door plate", "at": "cellar", "system": "room door", "press": {"shut": "open"}, "needs": {"power": "on"}},
+    {"name": "inner door plate", "at": "cave room", "system": "room door", "press": {"shut": "open"}, "needs": {"power": "on"}}
+  ],
+  "whatifs": [
+    {"name": "the power fails", "at": 80, "set": {"power": "off"}},
+    {"name": "the power fails late", "at": 130, "set": {"power": "off"}},
+    {"name": "a friend heads for the same room", "adds": [{"who": "Dov", "start": "court", "goal": "cave room", "why": "See what a friend is building", "brain": "first_timer"}]}
+  ],
+  "changes": [
+    {"name": "clear label on the breaker", "controls": [{"name": "breaker", "at": "hall", "system": "power", "press": {"off": "on"}, "labelled": true}]},
+    {"name": "cellar stairs", "links": [{"name": "back stairs", "from": "hall", "to": "cellar", "length": 1400}]},
+    {"name": "hand crank on the room door", "controls": [{"name": "hand crank", "at": "cave room", "system": "room door", "press": {"shut": "open"}}], "systems": {"room door": {"follows": []}}},
+    {"name": "ladder in the lift shaft", "links": [{"name": "shaft ladder", "from": "lift", "to": "cellar", "length": 900, "one_way": true}]},
+    {"name": "ferry runs on its own battery", "systems": {"ferry line": {"runs_while": {}}}}
+  ]
+}

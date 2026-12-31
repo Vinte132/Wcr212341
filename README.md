@@ -8,6 +8,27 @@ Python 3.10+ with the standard library is enough. Run from the project directory
 
 Review flags familiar phrases that assign human feelings to objects or sounds. Each RF-21 warning identifies the line and phrase. Check what the viewpoint character can hear, see or feel before rewriting. Figurative language may be deliberate. The detector recognises a limited set of English phrases and never rewrites a draft.
 
+## Prose check
+
+`python3 style.py story.md` checks any prose file and changes nothing. The same checks run in every review. Speech is set apart first, so short replies and deliberate phrasing in dialogue do not count against the narration.
+
+| Code | Looks for |
+| --- | --- |
+| RF-01, RF-02 | Three narration sentences in a row that open alike or are very short |
+| RF-15, RF-16 | Stacked short narration paragraphs, or eight or more clipped lines of dialogue in a row |
+| RF-19 | Contrast phrasing, in one sentence or two |
+| RF-22 | Echo fragments |
+| RF-23 | Vague similes |
+| RF-24 | Lists of three |
+| RF-25 | Stock words |
+| RF-26, RF-29 | Stock breaths, and emotion shown as a body sensation |
+| RF-27 | "The kind of X that" |
+| RF-28 | More than one em dash per 150 words |
+| RF-30 | A curt line closing the text or a chapter |
+| RF-31 | A description reused word for word |
+
+These are English patterns, and good writers use all of them sometimes. Speech must be in double quotation marks. Lists of three are found only with a comma before the last item. The check cannot judge plot, theme, pacing or whether a line is good.
+
 ## Rule sweep
 
 `python3 sweep.py` tries every order of events in a small invented setting under every set of rules, then lists the bad endings and the shortest way to each. Use the paths as what-if events for a story.

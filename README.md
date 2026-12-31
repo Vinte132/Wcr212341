@@ -1,8 +1,12 @@
-# Scene simulator · v0.7.1
+# Scene simulator · v0.9.0
 
 Try several versions of a scene before saving one. Track who knows a fact, where they learned it and whether a later action depends on it. Review prose across scene boundaries.
 
 Python 3.10+ with the standard library is enough. Run from the project directory.
+
+## Who heard, who lied and what is still open
+
+[Continuity guide](CONTINUITY.md) · Events can now be overheard, characters can lie or be wrong, and a serial's threads stay open until a scene settles them.
 
 ## RF-21 editorial check
 
@@ -153,6 +157,10 @@ Each event has a nondecreasing integer time, actor, starting location (at) and a
 | tells and fact | Pass a known fact to a present listener |
 | learns | New observations assigned to the actor after speaking |
 | move | Destination after the action |
+| hears | Other places this person can now hear |
+| heard_by, missed_by, aloud | Who else caught a spoken fact |
+| lie, sees_through | A false statement, and who was not fooled |
+| assumes, corrects | A wrong conclusion, and how it ends |
 
 Facts and names match exactly. Goals are context for the writer. The rule engine accepts declared observations and moves, so check their plausibility yourself. It cannot infer events from prose or verify canon. Fiction generation requires a writer. Prose warnings flag repeated openings, short sentence runs, number density and contrast phrasing. They are rough prompts for review and never block saving.
 

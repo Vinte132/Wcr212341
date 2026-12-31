@@ -1,7 +1,7 @@
 name: Simulator checks
 on:
   push:
-    paths: ['*.py', 'SERIAL.md', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
+    paths: ['*.py', 'SERIAL.md', 'CONTINUITY.md', 'example.json', 'scenario.json', 'choices.json', 'examples/ferry/**', 'examples/harbour/**', '.github/workflows/check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -71,4 +71,5 @@ jobs:
           for block in blocks:
               subprocess.run(["bash", "-ec", block], check=True)
           PY
-          python3 serial.py resume private/run2/finished/continuity.json
+          python3 serial.py resume private/run2/finished/continuity.json > private/resume.json
+          python3 -c "import json; assert json.load(open('private/resume.json'))['threads'] == []"

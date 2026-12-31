@@ -8,7 +8,7 @@ def feasible(person, option):
             and set(option.get("requires", [])) <= facts
             and set(option.get("uses", [])) <= set(person["skills"])
             and not set(option.get("unless", [])) & facts
-            and ("fact" not in option or option["fact"] in facts))
+            and ("fact" not in option or (option["fact"] in facts) != option.get("lie", False)))
 
 
 def utility(person, option):
@@ -33,7 +33,7 @@ def forecast(person, pool, first, depth):
                 child = dict(current, at=move.get("move", current["at"]),
                              traits=current.get("traits", {}).copy(),
                              trust=current.get("trust", {}).copy())
-                child["knows"] = set(current["knows"]).union(move.get("learns", []))
+                child["knows"] = set(current["knows"]).union(move.get("learns", []), move.get("assumes", []))
                 for field in ("traits", "trust"):
                     change(child, field, move.get(field, {}))
                 frontier.append((value, child, path + (key,)))

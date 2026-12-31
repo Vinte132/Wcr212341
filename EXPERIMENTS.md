@@ -12,7 +12,7 @@ The question is whether shorter drafting passes help someone reading the **finis
 | 400 | 001 | 386 + 370 | 763 | 2 → 0 |
 | 800 | 003 | 803 | 822 | 0 → 1 |
 
-The 400-word revision broke up a stack of short dialogue paragraphs. Two overlapping windows in that single exchange had triggered both flags. In the 800-word revision, clarifying a family relationship triggered a warning for short sentences across two speakers. The 200-word version added a payoff to the flower petals without changing its warning count. Read the endings before deciding which edits to keep.
+The 400-word revision broke up a stack of short dialogue paragraphs. Two overlapping windows in that single exchange had triggered both flags. In the 800-word revision, clarifying a family relationship triggered a warning for short sentences across two speakers. Since v0.9.0 the short-sentence and repeated-opening checks skip dialogue, so that warning no longer appears. The 200-word version added a payoff to the flower petals without changing its warning count. Read the endings before deciding which edits to keep.
 
 Run the following commands from the repository root. The pilot is complete and needs no model, network or account.
 

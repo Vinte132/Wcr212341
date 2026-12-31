@@ -9,7 +9,7 @@ import subprocess
 
 import memory
 from editorial import assess
-from engine import name, require, review, simulate, strings
+from engine import mistaken, name, require, review, simulate, strings
 from lab import explore
 from strategy import feasible
 from workshop import generate, plan
@@ -105,7 +105,7 @@ def build(db, book, dest, writer, profile=memory.DEFAULT, workers=2):
     save(dest / "routes.json", steps)
     title = book["title"]
     state = current["state"]
-    completed, audit, tails = [], [], {}
+    completed, audit, tails, notes = [], [], {}, []
     for index, step in enumerate(steps, 1):
         packet = step["packet"]
         view = packet["view"]
@@ -143,7 +143,9 @@ def build(db, book, dest, writer, profile=memory.DEFAULT, workers=2):
         require(eligible, f"Both versions failed scene {index} checks. See output directory.")
         _, _, label, text = min(eligible)
         scene = dict(packet["scene"], draft=text)
-        state, _ = simulate(state, scene)
+        found = []
+        state, _ = simulate(state, scene, notes=found)
+        notes += [f"scene {index}: {n}" for n in found]
         require(state == step["outcome"], "Replay diverged from selected route")
         tails[pov] = " ".join(text.split()[-120:])
         completed.append(scene)
@@ -153,6 +155,7 @@ def build(db, book, dest, writer, profile=memory.DEFAULT, workers=2):
     payload = dict(title=title, baseline=baseline, scenes=completed, outcome=state)
     report = dict(scenes=audit, words=sum(len(s["draft"].split()) for s in completed),
                   warnings=review("\n\n".join(s["draft"] for s in completed)),
+                  continuity=notes, mistaken=mistaken(state),
                   verified="Structured events replayed. Review prose for meaning.")
     save(dest / "report.json", report)
     (dest / "chapter.md").write_text(chapter, encoding="utf8")
@@ -205,7 +208,8 @@ def main():
                 result = build(db, read(args.book), args.destination,
                                lambda prompt: generate(prompt, args.writer), args.memory, args.workers)
             print(json.dumps(dict(output=str(args.destination), words=result["words"],
-                                  scenes=len(result["scenes"]), warnings=result["warnings"])))
+                                  scenes=len(result["scenes"]), warnings=result["warnings"],
+                                  continuity=result["continuity"])))
         else:
             with closing(sqlite3.connect(args.db)) as db:
                 print(json.dumps(commit(db, args.destination)))

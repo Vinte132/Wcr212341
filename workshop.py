@@ -8,13 +8,29 @@ import subprocess
 
 import memory
 from strategy import feasible, forecast, utility
-from engine import weights, name, require, run, simulate, strings
+from engine import earshot, weights, name, require, run, simulate, strings
 
 RANGES = {"discovery": (150, 250), "combat": (200, 350),
           "emotion": (250, 400), "dialogue": (300, 500),
           "exploration": (400, 600), "setting": (300, 500),
           "transition": (500, 800)}
 LIMIT = 100
+
+
+def shown(event, pov):
+    """What the viewpoint may tell the writer. Never reveal who else heard or that they are wrong."""
+    if event["actor"] == pov:
+        beat = {k: v for k, v in event.items() if k not in
+                {"trust", "traits", "heard_by", "missed_by", "sees_through", "assumes"}}
+        if "assumes" in event:
+            beat["learns"] = event.get("learns", []) + event["assumes"]
+        return beat
+    beat = dict(time=event["time"], speaker=event["actor"], at=event["at"], fact=event["fact"])
+    if event["tells"] != pov:
+        beat["overheard"] = True
+    if pov in event.get("sees_through", []):
+        beat["seen_as_a_lie"] = True
+    return beat
 
 
 def choose(state, options, tick, depth=1, force=None, trace=None):
@@ -28,6 +44,8 @@ def choose(state, options, tick, depth=1, force=None, trace=None):
         if not feasible(person, option):
             continue
         if "tells" in option and state["cast"][option["tells"]]["at"] != person["at"]:
+            continue
+        if not set(option.get("heard_by", []) + option.get("missed_by", [])) <= earshot(state["cast"], actor):
             continue
         if depth > 1:
             pool = {k: v for k, v in options.items() if v["actor"] == actor}
@@ -73,7 +91,8 @@ def plan(previous, spec, forced=None):
     for option in raw:
         require(isinstance(option, dict) and set(option) <= {
             "actor", "action", "at", "requires", "uses", "learns", "move",
-            "fact", "tells", "goal", "priority", "unless", "affinity", "trust", "traits"}, "Invalid option fields")
+            "fact", "tells", "goal", "priority", "unless", "affinity", "trust", "traits",
+            "lie", "aloud", "heard_by", "missed_by", "sees_through", "corrects", "assumes", "hears"}, "Invalid option fields")
         require(name(option, "actor") in state["cast"], "Unknown actor")
         for field in ("traits", "trust", "affinity"):
             weights(option.get(field, {}))
@@ -86,9 +105,10 @@ def plan(previous, spec, forced=None):
                 name(option, key)
         if "tells" in option:
             require(option["tells"] in state["cast"], "Unknown listener")
-        for key in ("requires", "uses", "unless", "learns"):
+        for key in ("requires", "uses", "unless", "learns", "heard_by", "missed_by",
+                    "sees_through", "corrects", "assumes", "hears"):
             strings(option, key)
-    start = state["cast"][pov]
+    start = {k: v for k, v in state["cast"][pov].items() if k != "misled"}
     for step in range(ticks):
         force = (pov, forced) if forced is not None and step == 0 else None
         moves, departures = choose(state, options, state["time"] + 1, min(depth, ticks-step), force, trace)
@@ -105,17 +125,18 @@ def plan(previous, spec, forced=None):
             state, _ = simulate(state, {"events": [event]})
     require(scene["events"], "No feasible action. Check locations, facts and skills.")
     low, high = RANGES[kind]
-    beats = [e for e in scene["events"] if pov in (e["actor"], e.get("tells"))]
+    beats, state = [], simulate(previous, dict(cast=scene["cast"], events=[]), setup=True)[0]
+    for event in scene["events"]:                          # who could hear depends on where they were
+        listeners = {event.get("tells"), *event.get("heard_by", [])}
+        if event.get("aloud"):
+            listeners |= earshot(state["cast"], event["actor"]) - set(event.get("missed_by", []))
+        if pov == event["actor"] or pov in listeners:
+            beats.append(event)
+        state, _ = simulate(state, {"events": [event]})
     require(beats, "Viewpoint has no direct events")
     complexity = sum(bool(e.get("requires") or e.get("learns") or e.get("tells")) for e in beats)
     target = max(low, min(high, (low+high)//2 + 25*(len(beats)-2) - 20*complexity))
-    visible = []
-    for event in beats:
-        if event["actor"] == pov:
-            visible.append({k: v for k, v in event.items() if k not in {"trust", "traits"}})
-        else:
-            visible.append({"time": event["time"], "speaker": event["actor"],
-                            "at": event["at"], "fact": event["fact"]})
+    visible = [shown(event, pov) for event in beats]
     view = dict(pov=pov, kind=kind, initial=start, beats=visible)
     prompt = (f"Write one continuous {kind} passage in close third past through {pov}. "
               f"Aim for {target} words ({low}–{high}). Keep numbers and jargon sparse. "

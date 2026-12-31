@@ -35,7 +35,7 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(data["pairs"], 3)
         self.assertEqual(data["selected"], [])
         self.assertEqual(data["evidence"]["RF-15"]["cleared"], 1)
-        self.assertEqual(data["evidence"]["RF-02"]["introduced"], 1)
+        self.assertNotIn("RF-02", data["evidence"])     # was two people speaking in turn
 
     def test_repeat_and_negative_ratings(self):
         data = dict(before={"RF-02": 4}, after={})

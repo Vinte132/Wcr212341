@@ -22,7 +22,7 @@ python3 serial.py check private/run1
 python3 serial.py finish private/run1
 ```
 
-Replace those two sentences with your own scenes before finishing. The plan prints selected viewpoint events. Inspect the full local session.json for alternatives and offstage events. Revise the numbered passages and rerun check as often as needed. If the plot changes, update the outline and plan in a fresh folder. Keep all unresolved matters in threads. Required and excluded phrases and exact duplicate scenes are hard checks. Stylistic warnings call for editorial judgment.
+Replace those two sentences with your own scenes before finishing. The plan prints selected viewpoint events. Inspect the full local session.json for alternatives and offstage events. Revise the numbered passages and rerun check as often as needed. If the plot changes, update the outline and plan in a fresh folder. List new unresolved matters in threads. They stay open in every later chapter until a scene settles them. Required and excluded phrases and exact duplicate scenes are hard checks. Stylistic warnings call for editorial judgment.
 
 ## Continue after closing the session
 
@@ -30,8 +30,8 @@ Replace those two sentences with your own scenes before finishing. The plan prin
 previous=private/run1/finished/continuity.json
 python3 serial.py resume "$previous"
 cat > private/two.json <<'JSON'
-{"series":"Estuary","title":"The Ironmonger","threads":[],"scenes":[
- {"scenario":{"pov":"Ivo","kind":"dialogue","options":[
+{"series":"Estuary","title":"The Ironmonger","scenes":[
+ {"settles":["Replace the spare"],"scenario":{"pov":"Ivo","kind":"dialogue","options":[
   {"actor":"Ivo","at":"landing","action":"Order the spare","requires":["lock open"],"learns":["spare ordered"]}]}}
 ]}
 JSON

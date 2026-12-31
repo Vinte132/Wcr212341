@@ -33,6 +33,38 @@ class Serials(unittest.TestCase):
         self.assertIn("fleet safe", two["state"]["cast"]["Ivo"]["knows"])
         self.assertEqual(len(resume(one)["titles"]), 1)
 
+    def follow(self, record, title, folder, **lists):
+        spec = dict(kind="emotion", pov="Ivo", options=[dict(actor="Ivo", at="landing", action="Wave")])
+        begin(dict(series="Port", title=title, scenes=[dict(scenario=spec)], **lists), folder, record)
+        (folder / "01.txt").write_text(f"Ivo waved in {title}.")
+        report = assemble(folder, True)
+        return report, read(folder / "finished/continuity.json")
+
+    def test_dropped_thread(self):
+        report, two = self.follow(self.first(), "Two", self.b)
+        self.assertEqual(report["dropped_threads"],
+                         ["Replace the spare (opened in chapter 1, last listed in chapter 1)"])
+        report, three = self.follow(two, "Three", self.a.parent / "c", threads=["New lamp"])
+        self.assertEqual(len(report["dropped_threads"]), 1)
+        report, four = self.follow(three, "Four", self.a.parent / "d",
+                                   threads=["New lamp"], resolved=["Replace the spare"])
+        self.assertEqual(report["dropped_threads"], [])
+        self.assertEqual(resume(four)["ledger"]["Replace the spare"]["status"], "resolved")
+
+    def test_resolved_must_be_open(self):
+        one = self.first()
+        with self.assertRaisesRegex(ValueError, "never open"):
+            self.follow(one, "Two", self.b, resolved=["Replace the spar"])
+        self.assertFalse(self.b.exists())
+        with self.assertRaisesRegex(ValueError, "both"):
+            self.follow(one, "Two", self.b, threads=["Replace the spare"], resolved=["Replace the spare"])
+
+    def test_older_record(self):
+        body = self.first()["body"]
+        for chapter in body["chapters"]:
+            del chapter["resolved"]
+        self.assertEqual(resume(wrap(body))["dropped_threads"], [])
+
     def test_no_publish_during_review(self):
         self.assertTrue(assemble(self.a)["valid"])
         self.assertFalse((self.a / "finished").exists())

@@ -1,6 +1,7 @@
 """Synthetic evidence only. The fixture never reads personal feedback."""
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -24,18 +25,27 @@ class MemoryTests(unittest.TestCase):
         self.db = memory.connect(self.path)
         self.addCleanup(self.db.close)
 
+    def pilot(self):
+        """The ferry pilot with one stack of short paragraphs that the revision clears."""
+        folder = self.root / "pilot"
+        shutil.copytree(PILOT, folder)
+        with (folder / "sample-001-part-2.txt").open("a", encoding="utf8") as part:
+            part.write("\n\nHe waited there.\n\nNobody came.\n\nRain fell.")
+        return folder
+
     def run_tool(self, *argv):
         command = [sys.executable, ROOT / argv[0], *argv[1:]]
         return subprocess.check_output(command, cwd=self.root, text=True)
 
     def test_idempotent(self):
+        pilot = self.pilot()
         for _ in range(2):
-            memory.ingest(self.db, PILOT)
+            memory.ingest(self.db, pilot)
         data = memory.summary(self.db, "dialogue")
         self.assertEqual(data["pairs"], 3)
         self.assertEqual(data["selected"], [])
         self.assertEqual(data["evidence"]["RF-15"]["cleared"], 1)
-        self.assertEqual(data["evidence"]["RF-02"]["introduced"], 1)
+        self.assertEqual(data["evidence"]["RF-25"]["persisted"], 1)
 
     def test_repeat_and_negative_ratings(self):
         data = dict(before={"RF-02": 4}, after={})
@@ -46,17 +56,18 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(memory.summary(self.db, "dialogue")["selected"], [])
 
     def test_ratings_persist(self):
+        pilot = self.pilot()
         folder = self.root / "blind"
-        design = experiment.load(PILOT / "design.json")
-        experiment.export(PILOT, design, folder)
+        design = experiment.load(pilot / "design.json")
+        experiment.export(pilot, design, folder)
         scores = experiment.load(folder / "ratings.json")
         with self.assertRaises(ValueError):
-            memory.ingest(self.db, PILOT, scores)
+            memory.ingest(self.db, pilot, scores)
         self.assertEqual(memory.summary(self.db, "dialogue")["pairs"], 0)
-        for label, (_, stage, _) in experiment.blinded(PILOT, design).items():
+        for label, (_, stage, _) in experiment.blinded(pilot, design).items():
             scores[label].update(dict.fromkeys(experiment.RUBRIC, 4 if stage == "revision" else 2))
-        memory.ingest(self.db, PILOT, scores)
-        memory.ingest(self.db, PILOT)
+        memory.ingest(self.db, pilot, scores)
+        memory.ingest(self.db, pilot)
         self.assertEqual(memory.summary(self.db, "dialogue")["evidence"]["RF-15"]["rated_up"], 1)
 
     def test_votes(self):

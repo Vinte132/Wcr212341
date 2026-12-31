@@ -1,9 +1,12 @@
 """Local scene simulator. The only persistent operation is commit."""
 import argparse
+from functools import lru_cache
 import json
 import re
 import sqlite3
 from pathlib import Path
+
+from style import style_flags
 
 
 def require(condition, message):
@@ -47,24 +50,17 @@ def personification_flags(text):
 
 def review(text):
     """Return prose observations, never editorial verdicts."""
+    return list(_review(text))
+
+
+@lru_cache(maxsize=2048)  # Replaying a story reviews every past draft again.
+def _review(text):
     sentences = [re.findall(r"[\w'’]+", s.lower())
                  for s in re.split(r'[.!?]+\s*', text)]
     sentences = [s for s in sentences if s]
-    flags = list(personification_flags(text))
-    for i in range(2, len(sentences)):
-        group = sentences[i-2:i+1]
-        if len({s[0] for s in group}) == 1:
-            flags.append(f"RF-01 repeated opening near sentence {i+1}")
-        if all(len(s) <= 4 for s in group):
-            flags.append(f"RF-02 short sentence run near sentence {i+1}")
+    flags = list(personification_flags(text)) + style_flags(text)
     if len(re.findall(r'\b\d+\b', text)) >= 4:
         flags.append("RF-12 check whether every number matters")
-    if re.search(r'\bnot\b[^.!?]{1,60}\bbut\b', text, re.I):
-        flags.append("RF-19 check contrast phrasing")
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    for i in range(2, len(paragraphs)):
-        if all(len(p.split()) <= 5 for p in paragraphs[i-2:i+1]):
-            flags.append(f"RF-15 stacked short paragraphs ending at {i+1}")
     seen = {}
     for number, words in enumerate(sentences, 1):
         if len(words) >= 6:
@@ -76,7 +72,7 @@ def review(text):
         flags.append("RF-17 check for a stock group reaction")
     if re.search(r"\b(as you (?:already )?know|as I (?:already )?explained)\b", text, re.I):
         flags.append("RF-08 check dialogue for redundant explanation")
-    return flags
+    return tuple(flags)
 
 
 def weights(value):

@@ -22,7 +22,7 @@ python3 serial.py check private/run1
 python3 serial.py finish private/run1
 ```
 
-Replace those two sentences with your own scenes before finishing. The plan prints selected viewpoint events. Inspect the full local session.json for alternatives and offstage events. Revise the numbered passages and rerun check as often as needed. If the plot changes, update the outline and plan in a fresh folder. Keep all unresolved matters in threads. Required and excluded phrases and exact duplicate scenes are hard checks. Stylistic warnings call for editorial judgment.
+Replace those two sentences with your own scenes before finishing. The plan prints selected viewpoint events. Inspect the full local session.json for alternatives and offstage events. Revise the numbered passages and rerun check as often as needed. If the plot changes, update the outline and plan in a fresh folder. List every unresolved matter in threads, in the same words each chapter. When a chapter settles one, move it to resolved. A thread that is in neither list is reported as dropped, with the chapter that opened it, by plan, check and resume. The warning never blocks finishing, and it stays until the thread is listed again or resolved. Required and excluded phrases and exact duplicate scenes are hard checks. Stylistic warnings call for editorial judgment. To check any other prose file, such as a chapter you wrote elsewhere, run `python3 style.py story.md`.
 
 ## Continue after closing the session
 
@@ -30,7 +30,7 @@ Replace those two sentences with your own scenes before finishing. The plan prin
 previous=private/run1/finished/continuity.json
 python3 serial.py resume "$previous"
 cat > private/two.json <<'JSON'
-{"series":"Estuary","title":"The Ironmonger","threads":[],"scenes":[
+{"series":"Estuary","title":"The Ironmonger","threads":[],"resolved":["Replace the spare"],"scenes":[
  {"scenario":{"pov":"Ivo","kind":"dialogue","options":[
   {"actor":"Ivo","at":"landing","action":"Order the spare","requires":["lock open"],"learns":["spare ordered"]}]}}
 ]}

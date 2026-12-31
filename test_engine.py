@@ -47,7 +47,7 @@ class SimulatorTests(unittest.TestCase):
         run(self.db, "commit", {"events": [self.events[-1]], "draft": "He stood."})
         chapter = run(self.db, "chapter")
         self.assertEqual(chapter["chapter"], "He ran. He fell.\n\nHe stood.")
-        self.assertEqual(len(chapter["review"]), 2)
+        self.assertEqual([flag.split()[0] for flag in chapter["review"]], ["RF-02", "RF-01", "RF-30"])
 
     def test_unsupported_field(self):
         self.events[0]["learn"] = ["secret"]

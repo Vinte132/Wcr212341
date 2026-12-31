@@ -1,5 +1,6 @@
 """Local scene simulator. The only persistent operation is commit."""
 import argparse
+from functools import lru_cache
 import json
 import re
 import sqlite3
@@ -49,6 +50,11 @@ def personification_flags(text):
 
 def review(text):
     """Return prose observations, never editorial verdicts."""
+    return list(_review(text))
+
+
+@lru_cache(maxsize=2048)  # Replaying a story reviews every past draft again.
+def _review(text):
     sentences = [re.findall(r"[\w'’]+", s.lower())
                  for s in re.split(r'[.!?]+\s*', text)]
     sentences = [s for s in sentences if s]
@@ -66,7 +72,7 @@ def review(text):
         flags.append("RF-17 check for a stock group reaction")
     if re.search(r"\b(as you (?:already )?know|as I (?:already )?explained)\b", text, re.I):
         flags.append("RF-08 check dialogue for redundant explanation")
-    return flags
+    return tuple(flags)
 
 
 def weights(value):
